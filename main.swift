@@ -7,6 +7,7 @@ struct Server: Decodable, Identifiable {
     let port: Int
     let ram: Double
     let cpu: Double
+    let rss: Double
     let pids: [Int32]
     var id: Int { port }
     var url: URL { URL(string: "http://localhost:\(port)")! }
@@ -45,6 +46,12 @@ final class Store: ObservableObject {
             guard let list = try? JSONDecoder().decode([Server].self, from: data) else { return }
             DispatchQueue.main.async { self.servers = list }
         }
+    }
+
+    func killAll() {
+        servers.flatMap(\.pids).forEach { Darwin.kill($0, SIGTERM) }
+        servers = []
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.refresh() }
     }
 
     func kill(_ server: Server) {
@@ -95,9 +102,10 @@ struct ServerRow: View {
             VStack(alignment: .trailing, spacing: 2) {
                 Text(formatRam(server.ram))
                     .font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundStyle(ramColor)
-                Text(number(server.cpu, 1) + " % CPU")
+                Text(formatRam(server.rss) + " in RAM  ·  " + number(server.cpu, 1) + " % CPU")
                     .font(.system(size: 10).monospacedDigit()).foregroundStyle(.secondary)
             }
+            .help("Memory footprint (as in Activity Monitor), then the part actually resident in physical RAM. The rest is compressed or swapped.")
             HStack(spacing: 2) {
                 IconButton(symbol: "arrow.up.right", label: "Open in browser") { NSWorkspace.shared.open(server.url) }
                 IconButton(symbol: "xmark", label: "Stop server", destructive: true) { store.kill(server) }
@@ -112,6 +120,7 @@ struct ServerRow: View {
 
 struct Panel: View {
     @EnvironmentObject var store: Store
+    @State private var confirmStopAll = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -142,12 +151,26 @@ struct Panel: View {
             HStack {
                 Button("Refresh") { store.refresh() }
                 Spacer()
+                if !store.servers.isEmpty {
+                    // Two-step click: the first arms the button for 3 s, the second stops everything.
+                    Button(confirmStopAll ? "Click again to stop all" : "Stop all") {
+                        if confirmStopAll {
+                            store.killAll()
+                            confirmStopAll = false
+                        } else {
+                            confirmStopAll = true
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { confirmStopAll = false }
+                        }
+                    }
+                    .foregroundStyle(confirmStopAll ? Color.red : Color.secondary)
+                    Spacer()
+                }
                 Button("Quit") { NSApp.terminate(nil) }
             }
             .buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(.secondary)
             .padding(.horizontal, 16).padding(.vertical, 9)
         }
-        .frame(width: 340)
+        .frame(width: 410)
         .onAppear { store.refresh() }
     }
 }

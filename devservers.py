@@ -70,6 +70,7 @@ for pid, pset in ports.items():
         "port": min(pset),
         "ram": sum(mem.get(p, procs[p][1] / 1024) for p in group),
         "cpu": sum(procs[p][2] for p in group),
+        "rss": sum(procs[p][1] for p in group) / 1024,  # MB actually resident in physical RAM
         "pids": group,
     })
 

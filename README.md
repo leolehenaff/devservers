@@ -3,8 +3,9 @@
 A tiny macOS menu bar app that lists the dev servers running on your machine, with their RAM and CPU usage. Open one in the browser or stop it in one click.
 
 - Finds every `node`, `python`, `bun`, `deno` or `ruby` process listening on a TCP port (Next.js, Vite, uvicorn, `python -m http.server`, ...).
-- Shows the project folder, the tool, the port, RAM (same figure as Activity Monitor) and CPU.
+- Shows the project folder, the tool, the port, memory footprint (same figure as Activity Monitor), the part actually resident in RAM, and CPU.
 - **↗** opens `http://localhost:<port>`. **✕** stops the server, its child processes and its launcher (`next dev`, `uv run`), with SIGTERM.
+- **Stop all** stops every listed server (click twice to confirm).
 - Refreshes every 10 seconds and each time you open the panel.
 
 No dependencies: about 250 lines of SwiftUI and Python standard library.
